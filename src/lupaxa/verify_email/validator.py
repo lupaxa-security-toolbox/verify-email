@@ -108,14 +108,7 @@ class ValidationResult:
 class EmailValidator:
     """Reusable checker. ``validate`` always returns a result and does not raise."""
 
-    def __init__(
-        self,
-        inspection: int = 2,
-        timeout: int = 5,
-        from_address: str = "",
-        debug: bool = False,
-        port: int = 25,
-    ) -> None:
+    def __init__(self, inspection: int = 2, timeout: int = 5, from_address: str = "", debug: bool = False, port: int = 25) -> None:
         level = int(inspection)
         if level not in (1, 2, 3, 4):
             raise ValueError("inspection must be 1, 2, 3, or 4")
@@ -138,15 +131,7 @@ class EmailValidator:
         if self.debug:
             print(f"DEBUG >>> {msg}", file=sys.stderr)
 
-    def _result(
-        self,
-        *,
-        status: str,
-        stage: str,
-        reason: str,
-        address: str,
-        mx_hosts: list[str] | None,
-    ) -> ValidationResult:
+    def _result(self, *, status: str, stage: str, reason: str, address: str, mx_hosts: list[str] | None) -> ValidationResult:
         return ValidationResult(
             status=status,
             stage=stage,
@@ -170,118 +155,41 @@ class EmailValidator:
         """Check one address at this validator's inspection level."""
         email = email.strip().lstrip("\ufeff")
         if _unsafe(email) or email.count("@") != 1:
-            return self._result(
-                status="invalid",
-                stage="basic",
-                reason="not an email shape",
-                address=email,
-                mx_hosts=[],
-            )
+            return self._result(status="invalid", stage="basic", reason="not an email shape", address=email, mx_hosts=[])
 
         local, domain = self._split_email(email)
         self._dbg(f"Validating {email}")
         if not valid_localpart(local):
-            return self._result(
-                status="invalid",
-                stage="localpart",
-                reason="invalid local part",
-                address=email,
-                mx_hosts=[],
-            )
+            return self._result(status="invalid", stage="localpart", reason="invalid local part", address=email, mx_hosts=[])
         if not valid_domain(domain):
-            return self._result(
-                status="invalid",
-                stage="domain",
-                reason="invalid domain",
-                address=email,
-                mx_hosts=[],
-            )
+            return self._result(status="invalid", stage="domain", reason="invalid domain", address=email, mx_hosts=[])
 
         if self.inspection < 2:
-            return self._result(
-                status="valid",
-                stage="syntax",
-                reason="ok",
-                address=email,
-                mx_hosts=[],
-            )
+            return self._result(status="valid", stage="syntax", reason="ok", address=email, mx_hosts=[])
 
         try:
             lookup_name = ascii_domain(domain).rstrip(".")
         except UnicodeError:
-            return self._result(
-                status="invalid",
-                stage="domain",
-                reason="invalid domain",
-                address=email,
-                mx_hosts=[],
-            )
+            return self._result(status="invalid", stage="domain", reason="invalid domain", address=email, mx_hosts=[])
 
         found = self.dns.lookup_mx(lookup_name)
         if found.error:
-            return self._result(
-                status="unknown",
-                stage="dns",
-                reason=found.error or "DNS lookup failed",
-                address=email,
-                mx_hosts=[],
-            )
+            return self._result(status="unknown", stage="dns", reason=found.error or "DNS lookup failed", address=email, mx_hosts=[])
         if found.nxdomain:
-            return self._result(
-                status="invalid",
-                stage="dns",
-                reason="domain does not exist",
-                address=email,
-                mx_hosts=[],
-            )
+            return self._result(status="invalid", stage="dns", reason="domain does not exist", address=email, mx_hosts=[])
         if found.null_mx:
-            return self._result(
-                status="invalid",
-                stage="dns",
-                reason="null MX; domain does not accept mail",
-                address=email,
-                mx_hosts=[],
-            )
+            return self._result(status="invalid", stage="dns", reason="null MX; domain does not accept mail", address=email, mx_hosts=[])
         if not found.hosts:
             addressed = self.dns.has_address(lookup_name)
             if addressed is None:
-                return self._result(
-                    status="unknown",
-                    stage="dns",
-                    reason="DNS lookup failed",
-                    address=email,
-                    mx_hosts=[],
-                )
+                return self._result(status="unknown", stage="dns", reason="DNS lookup failed", address=email, mx_hosts=[])
             if not addressed:
-                return self._result(
-                    status="invalid",
-                    stage="dns",
-                    reason="no MX or A/AAAA for domain",
-                    address=email,
-                    mx_hosts=[],
-                )
+                return self._result(status="invalid", stage="dns", reason="no MX or A/AAAA for domain", address=email, mx_hosts=[])
             mx_hosts = [lookup_name]
         else:
             mx_hosts = [host for host, _pref in found.hosts]
         if self.inspection == 2:
-            return self._result(
-                status="valid",
-                stage="dns",
-                reason="domain resolvable",
-                address=email,
-                mx_hosts=mx_hosts,
-            )
+            return self._result(status="valid", stage="dns", reason="domain resolvable", address=email, mx_hosts=mx_hosts)
 
-        status, reason = self.smtp.check(
-            recipient=email,
-            sender=self.from_address,
-            mx_hosts=mx_hosts,
-            strict_tempfail=self.inspection >= 4,
-        )
-        return self._result(
-            status=status,
-            stage="smtp",
-            reason=reason,
-            address=email,
-            mx_hosts=mx_hosts,
-        )
+        status, reason = self.smtp.check(recipient=email, sender=self.from_address, mx_hosts=mx_hosts, strict_tempfail=self.inspection >= 4)
+        return self._result(status=status, stage="smtp", reason=reason, address=email, mx_hosts=mx_hosts)

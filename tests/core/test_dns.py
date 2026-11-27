@@ -4,23 +4,12 @@ from __future__ import annotations
 
 import subprocess
 
-from lupaxa.verify_email.dns_utils import (
-    DNSResolver,
-    MxLookup,
-    _dig_short_has_data,
-    _host_from_exchange,
-    _nslookup_shows_address,
-    _parse_nslookup_mx_line,
-)
+from lupaxa.verify_email.dns_utils import DNSResolver, MxLookup, _dig_short_has_data, _host_from_exchange, _nslookup_shows_address, _parse_nslookup_mx_line
 
 
 def test_get_mx_sorts_by_preference(monkeypatch) -> None:  # type: ignore[no-untyped-def]
     resolver = DNSResolver()
-    monkeypatch.setattr(
-        resolver,
-        "_mx_dnspython",
-        lambda _domain: MxLookup(hosts=[("second.example", 20), ("first.example", 5)]),
-    )
+    monkeypatch.setattr(resolver, "_mx_dnspython", lambda _domain: MxLookup(hosts=[("second.example", 20), ("first.example", 5)]))
     assert resolver.get_mx("example.com") == [("first.example", 5), ("second.example", 20)]
 
 
@@ -28,22 +17,14 @@ def test_get_mx_falls_through_when_dnspython_errors(monkeypatch) -> None:  # typ
     resolver = DNSResolver()
     monkeypatch.setattr(resolver, "_mx_dnspython", lambda _domain: MxLookup(error="timed out"))
     monkeypatch.setattr(resolver, "_mx_dig", lambda _domain: MxLookup(hosts=[("mx.example", 10)]))
-    monkeypatch.setattr(
-        resolver,
-        "_mx_nslookup",
-        lambda _domain: MxLookup(hosts=[("unused.example", 1)]),
-    )
+    monkeypatch.setattr(resolver, "_mx_nslookup", lambda _domain: MxLookup(hosts=[("unused.example", 1)]))
     assert resolver.get_mx("example.com") == [("mx.example", 10)]
 
 
 def test_empty_mx_does_not_fall_through(monkeypatch) -> None:  # type: ignore[no-untyped-def]
     resolver = DNSResolver()
     monkeypatch.setattr(resolver, "_mx_dnspython", lambda _domain: MxLookup())
-    monkeypatch.setattr(
-        resolver,
-        "_mx_dig",
-        lambda _domain: MxLookup(hosts=[("should-not-use.example", 10)]),
-    )
+    monkeypatch.setattr(resolver, "_mx_dig", lambda _domain: MxLookup(hosts=[("should-not-use.example", 10)]))
     monkeypatch.setattr(resolver, "_mx_nslookup", lambda _domain: MxLookup(nxdomain=True))
     found = resolver.lookup_mx("example.com")
     assert found.hosts == []
@@ -59,11 +40,7 @@ def test_root_exchange_is_a_null_mx() -> None:
 def test_null_mx_does_not_fall_through(monkeypatch) -> None:  # type: ignore[no-untyped-def]
     resolver = DNSResolver()
     monkeypatch.setattr(resolver, "_mx_dnspython", lambda _domain: MxLookup(null_mx=True))
-    monkeypatch.setattr(
-        resolver,
-        "_mx_dig",
-        lambda _domain: MxLookup(hosts=[("should-not-use.example", 1)]),
-    )
+    monkeypatch.setattr(resolver, "_mx_dig", lambda _domain: MxLookup(hosts=[("should-not-use.example", 1)]))
     found = resolver.lookup_mx("example.com")
     assert found.null_mx is True
     assert found.hosts == []
@@ -72,9 +49,7 @@ def test_null_mx_does_not_fall_through(monkeypatch) -> None:  # type: ignore[no-
 
 def test_nslookup_mx_line_formats() -> None:
     bind = _parse_nslookup_mx_line("example.com mail exchanger = 10 mx.example.com.")
-    windows = _parse_nslookup_mx_line(
-        "example.com MX preference = 5, mail exchanger = mx2.example.com"
-    )
+    windows = _parse_nslookup_mx_line("example.com MX preference = 5, mail exchanger = mx2.example.com")
     assert bind == ("mx.example.com.", 10)
     assert windows == ("mx2.example.com", 5)
 
@@ -83,12 +58,7 @@ def test_nslookup_no_answer_is_not_nxdomain(monkeypatch) -> None:  # type: ignor
     resolver = DNSResolver()
 
     def fake_run(args: list[str], **_kwargs: object) -> subprocess.CompletedProcess[str]:
-        return subprocess.CompletedProcess(
-            args,
-            0,
-            stdout="*** Can't find example.com: No answer\n",
-            stderr="",
-        )
+        return subprocess.CompletedProcess(args, 0, stdout="*** Can't find example.com: No answer\n", stderr="")
 
     monkeypatch.setattr("lupaxa.verify_email.dns_utils.subprocess.run", fake_run)
     found = resolver._mx_nslookup("example.com")
@@ -137,18 +107,8 @@ def test_has_address_ignores_nslookup_timeout(monkeypatch) -> None:  # type: ign
 
     def fake_run(args: list[str], **_kwargs: object) -> subprocess.CompletedProcess[str]:
         if args[0] == "dig":
-            return subprocess.CompletedProcess(
-                args,
-                9,
-                stdout=";; connection timed out; no servers could be reached\n",
-                stderr="",
-            )
-        return subprocess.CompletedProcess(
-            args,
-            0,
-            stdout=";; connection timed out; no servers could be reached\n",
-            stderr="",
-        )
+            return subprocess.CompletedProcess(args, 9, stdout=";; connection timed out; no servers could be reached\n", stderr="")
+        return subprocess.CompletedProcess(args, 0, stdout=";; connection timed out; no servers could be reached\n", stderr="")
 
     def fail_socket(*_args: object, **_kwargs: object) -> None:
         raise OSError("no address")

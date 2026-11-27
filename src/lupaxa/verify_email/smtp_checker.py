@@ -243,12 +243,7 @@ class SMTPChecker:
                 caps.append(line[4:].strip().upper())
         return caps
 
-    def _ehlo_and_maybe_starttls(
-        self,
-        sock: socket.socket,
-        host: str,
-        helo_domain: str,
-    ) -> tuple[socket.socket, list[str]] | None:
+    def _ehlo_and_maybe_starttls(self, sock: socket.socket, host: str, helo_domain: str) -> tuple[socket.socket, list[str]] | None:
         ehlo_reply = self._send(sock, f"EHLO {helo_domain}")
         if smtp_code(ehlo_reply) != "250":
             return None
@@ -272,12 +267,7 @@ class SMTPChecker:
         return tls_sock, self._parse_caps(tls_ehlo)
 
     @staticmethod
-    def interpret_rcpt_reply(
-        reply: str,
-        strict_tempfail: bool,
-        address: str = "",
-        wire_address: str = "",
-    ) -> tuple[str, str]:
+    def interpret_rcpt_reply(reply: str, strict_tempfail: bool, address: str = "", wire_address: str = "") -> tuple[str, str]:
         """Map an SMTP reply to ``valid``, ``invalid``, or ``unknown``.
 
         ``address`` and ``wire_address`` are removed before policy words are
@@ -306,13 +296,7 @@ class SMTPChecker:
             return "invalid", reason
         return "unknown", reason
 
-    def check(
-        self,
-        recipient: str,
-        sender: str,
-        mx_hosts: list[str],
-        strict_tempfail: bool = False,
-    ) -> tuple[str, str]:
+    def check(self, recipient: str, sender: str, mx_hosts: list[str], strict_tempfail: bool = False) -> tuple[str, str]:
         """Probe MX hosts in order. Stop on the first decisive reply."""
         if not mx_hosts:
             return "unknown", "No MX hosts available"
@@ -359,12 +343,7 @@ class SMTPChecker:
                     continue
 
                 reply = self._send(sock, f"RCPT TO:<{recipient_wire}>", utf8=utf8)
-                status, reason = self.interpret_rcpt_reply(
-                    reply,
-                    strict_tempfail,
-                    address=recipient,
-                    wire_address=recipient_wire,
-                )
+                status, reason = self.interpret_rcpt_reply(reply, strict_tempfail, address=recipient, wire_address=recipient_wire)
                 self._send(sock, "QUIT")
                 if status != "unknown":
                     return status, reason

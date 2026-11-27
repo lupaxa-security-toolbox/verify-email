@@ -45,11 +45,7 @@ def test_dns_invalid_when_the_domain_does_not_resolve(monkeypatch) -> None:  # t
 
 def test_dns_valid_when_mx_exists(monkeypatch) -> None:  # type: ignore[no-untyped-def]
     validator = EmailValidator(inspection=2)
-    monkeypatch.setattr(
-        validator.dns,
-        "lookup_mx",
-        lambda _domain: MxLookup(hosts=[("mx.example.com", 10)]),
-    )
+    monkeypatch.setattr(validator.dns, "lookup_mx", lambda _domain: MxLookup(hosts=[("mx.example.com", 10)]))
     result = validator.validate("user@example.com")
     assert result.status == "valid"
     assert result.stage == "dns"
@@ -91,11 +87,7 @@ def test_custom_port_is_stored() -> None:
 
 def test_level_four_asks_for_strict_tempfail(monkeypatch) -> None:  # type: ignore[no-untyped-def]
     validator = EmailValidator(inspection=4, from_address="me@example.com")
-    monkeypatch.setattr(
-        validator.dns,
-        "lookup_mx",
-        lambda _domain: MxLookup(hosts=[("mx.example.com", 1)]),
-    )
+    monkeypatch.setattr(validator.dns, "lookup_mx", lambda _domain: MxLookup(hosts=[("mx.example.com", 1)]))
     seen: dict[str, object] = {}
 
     def _check(**kwargs: object) -> tuple[str, str]:

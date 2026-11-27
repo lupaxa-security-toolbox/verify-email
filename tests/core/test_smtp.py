@@ -20,22 +20,13 @@ def test_550_is_invalid() -> None:
 
 
 def test_protocol_block_is_unknown() -> None:
-    status, _reason = SMTPChecker.interpret_rcpt_reply(
-        "550 5.5.1 Protocol error",
-        strict_tempfail=False,
-    )
+    status, _reason = SMTPChecker.interpret_rcpt_reply("550 5.5.1 Protocol error", strict_tempfail=False)
     assert status == "unknown"
 
 
 def test_251_and_252_are_valid() -> None:
-    forwarded, _reason = SMTPChecker.interpret_rcpt_reply(
-        "251 user not local",
-        strict_tempfail=True,
-    )
-    accepted, _reason = SMTPChecker.interpret_rcpt_reply(
-        "252 cannot verify",
-        strict_tempfail=True,
-    )
+    forwarded, _reason = SMTPChecker.interpret_rcpt_reply("251 user not local", strict_tempfail=True)
+    accepted, _reason = SMTPChecker.interpret_rcpt_reply("252 cannot verify", strict_tempfail=True)
     assert forwarded == "valid"
     assert accepted == "valid"
 
@@ -65,25 +56,9 @@ def test_policy_word_inside_the_address_is_ignored() -> None:
     spam = "550 5.1.1 <spam-trap@example.com> user unknown"
     blocked = "550 5.1.1 <blocked.user@example.com> user unknown"
     still_policy = "550 5.7.1 <spam-trap@example.com> rejected as spam"
-    assert SMTPChecker.interpret_rcpt_reply(spam, False, address="spam-trap@example.com")[0] == (
-        "invalid"
-    )
-    assert (
-        SMTPChecker.interpret_rcpt_reply(
-            blocked,
-            False,
-            address="blocked.user@example.com",
-        )[0]
-        == "invalid"
-    )
-    assert (
-        SMTPChecker.interpret_rcpt_reply(
-            still_policy,
-            False,
-            address="spam-trap@example.com",
-        )[0]
-        == "unknown"
-    )
+    assert SMTPChecker.interpret_rcpt_reply(spam, False, address="spam-trap@example.com")[0] == ("invalid")
+    assert SMTPChecker.interpret_rcpt_reply(blocked, False, address="blocked.user@example.com")[0] == "invalid"
+    assert SMTPChecker.interpret_rcpt_reply(still_policy, False, address="spam-trap@example.com")[0] == "unknown"
 
 
 def test_421_is_unknown_when_strict() -> None:
@@ -130,11 +105,7 @@ def test_connect_uses_the_configured_port(monkeypatch) -> None:  # type: ignore[
         raise OSError("stop")
 
     monkeypatch.setattr("lupaxa.verify_email.smtp_checker.socket.create_connection", fake_create)
-    status, _reason = SMTPChecker(port=2525, timeout=3).check(
-        "user@example.com",
-        "me@example.com",
-        ["mx.example"],
-    )
+    status, _reason = SMTPChecker(port=2525, timeout=3).check("user@example.com", "me@example.com", ["mx.example"])
     assert status == "unknown"
     assert seen["address"] == ("mx.example", 2525)
 
@@ -172,10 +143,7 @@ def test_multiline_reply_is_read_before_the_next_command(monkeypatch) -> None:  
             b"221 bye\r\n",
         ]
     )
-    monkeypatch.setattr(
-        "lupaxa.verify_email.smtp_checker.socket.create_connection",
-        lambda *_args, **_kwargs: sock,
-    )
+    monkeypatch.setattr("lupaxa.verify_email.smtp_checker.socket.create_connection", lambda *_args, **_kwargs: sock)
     status, _reason = SMTPChecker().check("user@example.com", "me@example.com", ["mx.example"])
     assert status == "valid"
     commands = b"".join(sock.sent)
@@ -200,11 +168,7 @@ def test_mail_from_rejection_tries_the_next_host(monkeypatch) -> None:  # type: 
         return socks.pop(0)
 
     monkeypatch.setattr("lupaxa.verify_email.smtp_checker.socket.create_connection", connect)
-    status, _reason = SMTPChecker().check(
-        "user@example.com",
-        "me@example.com",
-        ["mx1.example", "mx2.example"],
-    )
+    status, _reason = SMTPChecker().check("user@example.com", "me@example.com", ["mx1.example", "mx2.example"])
     assert status == "valid"
     assert b"RCPT TO:" not in b"".join(first.sent)
     assert b"RCPT TO:<user@example.com>" in b"".join(second.sent)
@@ -218,10 +182,7 @@ def test_starttls_failure_does_not_send_mail(monkeypatch) -> None:  # type: igno
             b"220 ready\r\n",
         ]
     )
-    monkeypatch.setattr(
-        "lupaxa.verify_email.smtp_checker.socket.create_connection",
-        lambda *_args, **_kwargs: sock,
-    )
+    monkeypatch.setattr("lupaxa.verify_email.smtp_checker.socket.create_connection", lambda *_args, **_kwargs: sock)
 
     def fail_wrap(self: ssl.SSLContext, *_args: object, **_kwargs: object) -> None:
         raise ssl.SSLError("name mismatch")
@@ -238,18 +199,8 @@ def test_mail_from_tempfail_is_valid_unless_strict(monkeypatch) -> None:  # type
         return _FakeSock([b"220 hi\r\n", b"250 OK\r\n", b"451 try later\r\n"])
 
     monkeypatch.setattr("lupaxa.verify_email.smtp_checker.socket.create_connection", connect)
-    lenient, _reason = SMTPChecker().check(
-        "user@example.com",
-        "me@example.com",
-        ["mx.example"],
-        strict_tempfail=False,
-    )
-    strict, _strict_reason = SMTPChecker().check(
-        "user@example.com",
-        "me@example.com",
-        ["mx.example"],
-        strict_tempfail=True,
-    )
+    lenient, _reason = SMTPChecker().check("user@example.com", "me@example.com", ["mx.example"], strict_tempfail=False)
+    strict, _strict_reason = SMTPChecker().check("user@example.com", "me@example.com", ["mx.example"], strict_tempfail=True)
     assert lenient == "valid"
     assert strict == "unknown"
 
@@ -287,11 +238,7 @@ def test_port_465_is_implicit_tls(monkeypatch) -> None:  # type: ignore[no-untyp
     sock.recv = recv  # type: ignore[method-assign]
     monkeypatch.setattr("lupaxa.verify_email.smtp_checker.socket.create_connection", connect)
     monkeypatch.setattr(ssl.SSLContext, "wrap_socket", wrap)
-    status, _reason = SMTPChecker(port=465).check(
-        "user@example.com",
-        "me@example.com",
-        ["mx.example"],
-    )
+    status, _reason = SMTPChecker(port=465).check("user@example.com", "me@example.com", ["mx.example"])
     assert status == "valid"
     assert order.index("wrap") < order.index("recv")
     assert seen["verify"] == ssl.CERT_NONE
@@ -309,10 +256,7 @@ def test_unicode_local_part_uses_smtputf8(monkeypatch) -> None:  # type: ignore[
             b"221 bye\r\n",
         ]
     )
-    monkeypatch.setattr(
-        "lupaxa.verify_email.smtp_checker.socket.create_connection",
-        lambda *_args, **_kwargs: sock,
-    )
+    monkeypatch.setattr("lupaxa.verify_email.smtp_checker.socket.create_connection", lambda *_args, **_kwargs: sock)
     status, _reason = SMTPChecker().check("üser@example.com", "me@example.com", ["mx.example"])
     sent = b"".join(sock.sent)
     assert status == "valid"
@@ -322,10 +266,7 @@ def test_unicode_local_part_uses_smtputf8(monkeypatch) -> None:  # type: ignore[
 
 def test_unicode_local_part_without_smtputf8_is_unknown(monkeypatch) -> None:  # type: ignore[no-untyped-def]
     sock = _FakeSock([b"220 hi\r\n", b"250 OK\r\n"])
-    monkeypatch.setattr(
-        "lupaxa.verify_email.smtp_checker.socket.create_connection",
-        lambda *_args, **_kwargs: sock,
-    )
+    monkeypatch.setattr("lupaxa.verify_email.smtp_checker.socket.create_connection", lambda *_args, **_kwargs: sock)
     status, reason = SMTPChecker().check("üser@example.com", "me@example.com", ["mx.example"])
     assert status == "unknown"
     assert "SMTPUTF8" in reason

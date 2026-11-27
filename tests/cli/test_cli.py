@@ -11,16 +11,7 @@ from lupaxa.verify_email.version import get_version
 
 
 def _result(status: str, address: str = "user@example.com") -> ValidationResult:
-    return ValidationResult(
-        status=status,
-        stage="dns",
-        reason="domain resolvable",
-        inspection=2,
-        address=address,
-        from_address="validator@example.com",
-        timeout=5,
-        mx_hosts=["mx.example.com"],
-    )
+    return ValidationResult(status=status, stage="dns", reason="domain resolvable", inspection=2, address=address, from_address="validator@example.com", timeout=5, mx_hosts=["mx.example.com"])
 
 
 def test_help_exits_zero() -> None:
@@ -38,10 +29,7 @@ def test_missing_address_exits_one(capsys) -> None:  # type: ignore[no-untyped-d
 
 
 def test_valid_address_exits_zero(capsys, monkeypatch) -> None:  # type: ignore[no-untyped-def]
-    monkeypatch.setattr(
-        "lupaxa.verify_email.cli.EmailValidator.validate",
-        lambda _self, _email: _result("valid"),
-    )
+    monkeypatch.setattr("lupaxa.verify_email.cli.EmailValidator.validate", lambda _self, _email: _result("valid"))
     assert main(["user@example.com"]) == 0
     out = capsys.readouterr().out
     assert "Status:       VALID" in out
@@ -49,18 +37,12 @@ def test_valid_address_exits_zero(capsys, monkeypatch) -> None:  # type: ignore[
 
 
 def test_invalid_address_exits_one(monkeypatch) -> None:  # type: ignore[no-untyped-def]
-    monkeypatch.setattr(
-        "lupaxa.verify_email.cli.EmailValidator.validate",
-        lambda _self, _email: _result("invalid"),
-    )
+    monkeypatch.setattr("lupaxa.verify_email.cli.EmailValidator.validate", lambda _self, _email: _result("invalid"))
     assert main(["user@example.com"]) == 1
 
 
 def test_unknown_address_exits_two(monkeypatch) -> None:  # type: ignore[no-untyped-def]
-    monkeypatch.setattr(
-        "lupaxa.verify_email.cli.EmailValidator.validate",
-        lambda _self, _email: _result("unknown"),
-    )
+    monkeypatch.setattr("lupaxa.verify_email.cli.EmailValidator.validate", lambda _self, _email: _result("unknown"))
     assert main(["user@example.com"]) == 2
 
 
@@ -68,10 +50,7 @@ def test_file_reports_the_worst_status(tmp_path: Path, monkeypatch) -> None:  # 
     listing = tmp_path / "emails.txt"
     listing.write_text("# comment\n\na@example.com\nb@example.com\n", encoding="utf-8")
     statuses = iter(("valid", "unknown"))
-    monkeypatch.setattr(
-        "lupaxa.verify_email.cli.EmailValidator.validate",
-        lambda _self, email: _result(next(statuses), email),
-    )
+    monkeypatch.setattr("lupaxa.verify_email.cli.EmailValidator.validate", lambda _self, email: _result(next(statuses), email))
     assert main(["--file", str(listing)]) == 2
 
 
@@ -115,14 +94,8 @@ def test_smtp_file_pauses_between_addresses(tmp_path: Path, monkeypatch) -> None
     listing = tmp_path / "emails.txt"
     listing.write_text("a@example.com\nb@example.com\n", encoding="utf-8")
     pauses: list[float] = []
-    monkeypatch.setattr(
-        "lupaxa.verify_email.cli.time.sleep",
-        lambda seconds: pauses.append(seconds),
-    )
-    monkeypatch.setattr(
-        "lupaxa.verify_email.cli.EmailValidator.validate",
-        lambda _self, email: _result("valid", email),
-    )
+    monkeypatch.setattr("lupaxa.verify_email.cli.time.sleep", lambda seconds: pauses.append(seconds))
+    monkeypatch.setattr("lupaxa.verify_email.cli.EmailValidator.validate", lambda _self, email: _result("valid", email))
     assert (
         main(
             [
@@ -143,14 +116,8 @@ def test_delay_zero_skips_the_pause(tmp_path: Path, monkeypatch) -> None:  # typ
     listing = tmp_path / "emails.txt"
     listing.write_text("a@example.com\nb@example.com\n", encoding="utf-8")
     pauses: list[float] = []
-    monkeypatch.setattr(
-        "lupaxa.verify_email.cli.time.sleep",
-        lambda seconds: pauses.append(seconds),
-    )
-    monkeypatch.setattr(
-        "lupaxa.verify_email.cli.EmailValidator.validate",
-        lambda _self, email: _result("valid", email),
-    )
+    monkeypatch.setattr("lupaxa.verify_email.cli.time.sleep", lambda seconds: pauses.append(seconds))
+    monkeypatch.setattr("lupaxa.verify_email.cli.EmailValidator.validate", lambda _self, email: _result("valid", email))
     assert (
         main(
             [
@@ -201,10 +168,7 @@ def test_smtp_inspection_requires_from_address(capsys) -> None:  # type: ignore[
 
 
 def test_json_format(capsys, monkeypatch) -> None:  # type: ignore[no-untyped-def]
-    monkeypatch.setattr(
-        "lupaxa.verify_email.cli.EmailValidator.validate",
-        lambda _self, email: _result("valid", email),
-    )
+    monkeypatch.setattr("lupaxa.verify_email.cli.EmailValidator.validate", lambda _self, email: _result("valid", email))
     assert main(["user@example.com", "--format", "json"]) == 0
     payload = json.loads(capsys.readouterr().out)
     assert payload[0]["status"] == "valid"
@@ -212,10 +176,7 @@ def test_json_format(capsys, monkeypatch) -> None:  # type: ignore[no-untyped-de
 
 
 def test_output_file_skips_stdout(tmp_path: Path, capsys, monkeypatch) -> None:  # type: ignore[no-untyped-def]
-    monkeypatch.setattr(
-        "lupaxa.verify_email.cli.EmailValidator.validate",
-        lambda _self, email: _result("valid", email),
-    )
+    monkeypatch.setattr("lupaxa.verify_email.cli.EmailValidator.validate", lambda _self, email: _result("valid", email))
     destination = tmp_path / "out.json"
     assert main(["user@example.com", "--format", "json", "--output", str(destination)]) == 0
     assert capsys.readouterr().out == ""
@@ -227,8 +188,5 @@ def test_file_with_an_invalid_exits_one(tmp_path: Path, monkeypatch) -> None:  #
     listing = tmp_path / "emails.txt"
     listing.write_text("a@example.com\nb@example.com\n", encoding="utf-8")
     statuses = iter(("valid", "invalid"))
-    monkeypatch.setattr(
-        "lupaxa.verify_email.cli.EmailValidator.validate",
-        lambda _self, email: _result(next(statuses), email),
-    )
+    monkeypatch.setattr("lupaxa.verify_email.cli.EmailValidator.validate", lambda _self, email: _result(next(statuses), email))
     assert main(["--file", str(listing)]) == 1

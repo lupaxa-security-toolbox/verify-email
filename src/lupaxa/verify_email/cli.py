@@ -72,58 +72,22 @@ def _status_code(status: str) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
-        description="Check whether an email address looks deliverable."
-    )
+    parser = argparse.ArgumentParser(description="Check whether an email address looks deliverable.")
     parser.add_argument("email", nargs="?", help="Address to check (omit when using --file)")
     parser.add_argument("--file", help="File containing one address per line")
-    parser.add_argument(
-        "--inspection",
-        type=int,
-        default=2,
-        help="1=syntax, 2=DNS, 3=DNS+SMTP lenient, 4=DNS+SMTP strict",
-    )
-    parser.add_argument(
-        "--from-address",
-        default="",
-        help="MAIL FROM address. Required for inspection levels 3 and 4",
-    )
+    parser.add_argument("--inspection", type=int, default=2, help="1=syntax, 2=DNS, 3=DNS+SMTP lenient, 4=DNS+SMTP strict")
+    parser.add_argument("--from-address", default="", help="MAIL FROM address. Required for inspection levels 3 and 4")
     parser.add_argument("--timeout", type=int, default=5, help="Network timeout in seconds")
-    parser.add_argument(
-        "--port",
-        type=int,
-        default=25,
-        help="SMTP port (MX records have no port; 25 is the delivery default)",
-    )
-    parser.add_argument(
-        "--format",
-        choices=("text", "json"),
-        default="text",
-        help="text blocks or a JSON list",
-    )
+    parser.add_argument("--port", type=int, default=25, help="SMTP port (MX records have no port; 25 is the delivery default)")
+    parser.add_argument("--format", choices=("text", "json"), default="text", help="text blocks or a JSON list")
     parser.add_argument("--output", help="Write results to this file instead of stdout")
-    parser.add_argument(
-        "--delay",
-        type=float,
-        default=None,
-        help=(
-            "Seconds between addresses in a file when SMTP runs. "
-            "Default is 1 for levels 3 and 4, and 0 otherwise"
-        ),
-    )
-    parser.add_argument(
-        "--debug",
-        action="store_true",
-        help="Print DNS and SMTP dialogue to stderr",
-    )
+    parser.add_argument("--delay", type=float, default=None, help=("Seconds between addresses in a file when SMTP runs. Default is 1 for levels 3 and 4, and 0 otherwise"))
+    parser.add_argument("--debug", action="store_true", help="Print DNS and SMTP dialogue to stderr")
     parser.add_argument("--version", action="version", version=get_version())
     return parser
 
 
-def run_single(
-    email: str | None,
-    validator: EmailValidator,
-) -> tuple[int, list[ValidationResult]]:
+def run_single(email: str | None, validator: EmailValidator) -> tuple[int, list[ValidationResult]]:
     if not email:
         print("No email supplied and no --file provided.", file=sys.stderr)
         return 1, []
@@ -131,11 +95,7 @@ def run_single(
     return _status_code(result.status), [result]
 
 
-def run_bulk(
-    path: str,
-    validator: EmailValidator,
-    delay: float = 0,
-) -> tuple[int, list[ValidationResult]]:
+def run_bulk(path: str, validator: EmailValidator, delay: float = 0) -> tuple[int, list[ValidationResult]]:
     results: list[ValidationResult] = []
     saw_invalid = False
     saw_unknown = False
@@ -191,13 +151,7 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     try:
-        validator = EmailValidator(
-            inspection=args.inspection,
-            timeout=args.timeout,
-            from_address=args.from_address,
-            debug=args.debug,
-            port=args.port,
-        )
+        validator = EmailValidator(inspection=args.inspection, timeout=args.timeout, from_address=args.from_address, debug=args.debug, port=args.port)
     except ValueError as exc:
         print(str(exc), file=sys.stderr)
         return 2

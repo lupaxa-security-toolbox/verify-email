@@ -138,13 +138,7 @@ class DNSResolver:
 
     def _run(self, args: list[str]) -> subprocess.CompletedProcess[str] | None:
         try:
-            return subprocess.run(
-                args,
-                capture_output=True,
-                text=True,
-                timeout=self.timeout,
-                check=False,
-            )
+            return subprocess.run(args, capture_output=True, text=True, timeout=self.timeout, check=False)
         except Exception as exc:
             self._dbg(f"{args[0]} failed: {exc}")
             return None
